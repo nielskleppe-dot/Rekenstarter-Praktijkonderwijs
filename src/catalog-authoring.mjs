@@ -343,6 +343,50 @@ function contextsFor(data,year,domain,kind,day,lessonWeek=1) {
   }));
 }
 
+// Shuffle a balanced set once per lesson so slides, teacher notes and shared links agree.
+function choiceOffsets(count, positions, lessonId) {
+  let seed = 2166136261;
+  for (const char of lessonId) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
+  const offsets = Array.from({length:count}, (_, i) => (i + (seed >>> 0)) % positions);
+  for (let i = offsets.length - 1; i > 0; i--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const j = Math.floor(seed / 4294967296 * (i + 1));
+    [offsets[i], offsets[j]] = [offsets[j], offsets[i]];
+  }
+  return offsets;
+}
+
+const choiceKinds = new Set(["diff","massCompare","cmCompare","decimalCompare","decimalLimit","volumeCompare","smallCompare",
+  "marginChoose","budgetChoose","offerCompare","unitPriceCompare","unitPriceChoose",
+  "gridCompare","routeCompare","barMinimum","barStock","checkBar","tableCompare"]);
+
+function varyChoice(task, kind, offset) {
+  if (!offset || !choiceKinds.has(kind)) return task;
+  const letters = task.model?.kind === "bars" ? "ABC" : "AB";
+  const rename = text => text.replace(/\b[ABC]\b/g, letter =>
+    letters.includes(letter) ? letters[(letters.indexOf(letter) + offset) % letters.length] : letter);
+  const letterOf = label => label.match(/\b[ABC]\b/)?.[0] || "";
+  task.question = rename(task.question);
+  task.answer = rename(task.answer);
+  task.steps = task.steps.map(rename);
+  task.hint = rename(task.hint);
+  task.facts = task.facts.map(fact => ({...fact,label:rename(fact.label)}))
+    .sort((a,b) => letterOf(a.label).localeCompare(letterOf(b.label)));
+  if (task.visual?.type === "decimal") [task.visual.a,task.visual.b] = [task.visual.b,task.visual.a];
+  const model = task.model;
+  if (model?.kind === "table") {
+    model.rows = model.rows.map(([label,...values]) => [rename(label),...values])
+      .sort((a,b) => a[0].localeCompare(b[0]));
+  }
+  if (model?.kind === "bars") {
+    const order = model.labels.map((_, index) => index)
+      .sort((a,b) => rename(model.labels[a]).localeCompare(rename(model.labels[b])));
+    model.values = order.map(index => model.values[index]);
+    if (model.sourceValues) model.sourceValues = order.map(index => model.sourceValues[index]);
+  }
+  return task;
+}
+
 export function buildCatalog(data,photoBank=[]) {
   const photosByKind=new Map(photoBank.filter(photo=>photo.status==='generated').flatMap(photo=>(photo.compatibleKinds||[photo.kind]).map(kind=>[kind+':'+photo.sector,photo])));
   const entries=[];
@@ -354,10 +398,12 @@ export function buildCatalog(data,photoBank=[]) {
         const kind=yearPlans[yearIndex][row.week-1][day];
         const domain=row.week===36?({priceAdd:"geldtijd",fit:"meten",marginFit:"meten",ratioScale:"verhoudingen",ratioViaOne:"verhoudingen"}[kind]||weekDomain):weekDomain;
         const seed=(row.week+day)%8;
-        const example=createCatalogTask(kind,seed,year);
-        const exercise=createCatalogTask(kind,seed+1,year);
-        const practice=Array.from({length:5},(_,i)=>createCatalogTask(kind,seed+i+2,year));
         const id="pro"+(year+2)+"-w"+String(row.week).padStart(2,"0")+"-"+["ma","di","do"][day];
+        const positions = ["barMinimum","barStock","checkBar"].includes(kind) ? 3 : 2;
+        const offsets = [...choiceOffsets(2,positions,id+"-start"),...choiceOffsets(5,positions,id+"-practice")];
+        const makeTask = index => varyChoice(createCatalogTask(kind,seed+index,year),kind,offsets[index]);
+        const example=makeTask(0), exercise=makeTask(1);
+        const practice=Array.from({length:5},(_,i)=>makeTask(i+2));
         const title=legacyTitles[kind]||row.theme+" · "+["Begrijpen","Oefenen","Toepassen"][day];
         const strategy=strategyFor(domain,kind);
         const advanced=createCatalogTask(kind,seed+7,year);
