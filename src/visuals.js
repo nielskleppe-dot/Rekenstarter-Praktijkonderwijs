@@ -436,7 +436,7 @@ function drillItem(type,i){
  case "round":return ["Rond "+a+" af op een tiental.",Math.round(a/10)*10];
  case "estimate":return ["Schat "+a+" + "+(b+13)+" met tientallen. Reken dan precies.",(Math.round(a/10)+Math.round((b+13)/10))*10+" geschat · "+(a+b+13)+" precies"];
  case "decimalEqual":return [num(n/10)+" en 0,"+n+(i%2?"5":"0")+". Even groot?",i%2?"Nee":"Ja"];
- case "decimalCompare":case "decimalLimit":return type==="decimalLimit"?["Grens "+num(n+0.5)+" m. Past "+num(n+(i%2?0.6:0.45))+" m?",i%2?"Nee":"Ja"]:["Welke is groter: "+num(n+0.09)+" of "+num(n+0.1)+"?",num(n+0.1)];
+ case "decimalCompare":case "decimalLimit":return type==="decimalLimit"?["Grens "+num(n+0.5)+" m. Past "+num(n+(i%2?0.6:0.45))+" m?",i%2?"Nee":"Ja"]:["Welke is groter: "+([0,3,4].includes(i)?num(n+0.1)+" of "+num(n+0.09):num(n+0.09)+" of "+num(n+0.1))+"?",num(n+0.1)];
  case "cm":case "decimalCm":return [num(a/100)+" m = … cm",a+" cm"];
  case "cmCompare":return ["Welke is langer: "+num(a/100)+" m of "+(a+(i%2?-3:3))+" cm?",i%2?num(a/100)+" m":a+3+" cm"];
  case "fit":case "decimalFit":return ["Ruimte "+num(a/100)+" m. Materiaal "+(a+(i%2?b:-b))+" cm. Past het?",i%2?b+" cm tekort":b+" cm vrij"];
@@ -449,6 +449,28 @@ function drillItem(type,i){
  return ['Lees de blauwe strook af. <svg class="mini-tape" viewBox="0 0 200 37" role="img" aria-label="Strook op een centimeterliniaal"><rect x="8" y="4" width="'+18*b+'" height="9" fill="#147684"/>'+ticks+'</svg>',b+" cm"];}
  }
 }
+// Keep the first three attempts familiar. Extend the last two using their actual data.
+function practiceExtension(index, answer, previousAnswer, steps = []) {
+ if(index < 3)return {question:"",answer:""};
+ if(index === 3)return {
+   question:"Laat zien hoe je aan je antwoord komt. Schrijf één tussenstap op of wijs de maat aan die je afleest.",
+   answer:steps.length ? steps.join(" → ") : "Laat de berekening of de afgelezen waarde bij de opgave zien."
+ };
+ const readValue = value => {
+   const match = String(value).trim().match(/^(€\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g|cm|mm|m|ml|l|stuks|minuten|m²)?$/);
+   if(!match || (!match[1] && /^\d{1,3}\.\d{3}$/.test(match[2])))return null;
+   return {value:Number(match[2].replace(",",".")),unit:match[1]?"euro":match[3]||""};
+ };
+ const current=readValue(answer),previous=readValue(previousAnswer);
+ if(current && previous && current.unit===previous.unit){
+   const diff=Math.abs(current.value-previous.value).toLocaleString("nl-NL",{maximumFractionDigits:6});
+   return {question:"Vergelijk je uitkomst met die van vraag 4. Hoe groot is het verschil? Laat je berekening zien.",
+     answer:"Verschil: "+Math.max(current.value,previous.value).toLocaleString("nl-NL")+" − "+Math.min(current.value,previous.value).toLocaleString("nl-NL")+" = "+diff+" "+current.unit+"."};
+ }
+ return {question:"Een klasgenoot wil het antwoord van vraag 4 overnemen. Kan dat hier ook? Bewijs je keuze met de gegevens van beide vragen.",
+   answer:"Bij vraag 4: "+previousAnswer+" Bij vraag 5: "+answer+(steps.length?" Controle bij vraag 5: "+steps.join(" → "):"")};
+}
+
 function extraPractice(deck){
  const items=Array.from({length:5},(_,i)=>{
    if(!deck.metric)return drillItem(deck.lesson.type,i);
@@ -457,5 +479,8 @@ function extraPractice(deck){
    const value=values[i]*(metricRows[row][1].split(" ").indexOf(from)>metricRows[row][1].split(" ").indexOf(to)?measureRoute(row,to,from,1).factor**measureRoute(row,to,from,1).count:1);
    return [metricNumber(value)+" "+from+" = … "+to,measureRoute(row,from,to,value).values.at(-1)+" "+to];
  });
- return '<article class="drill-board"><h2>Nog even oefenen?</h2><p>Kies samen één of meer sommen. Je kunt hier ook afronden.</p><div class="practice-context-visual">'+(deck.metric?metricMaterialPhoto(deck):regularMaterialPhoto(deck))+'</div><ol>'+items.map(([q,a])=>'<li><span>'+q+'</span><details><summary>Antwoord</summary><strong>'+a+'</strong></details></li>').join("")+'</ol></article>';
+ return '<article class="drill-board"><h2>Nog even oefenen?</h2><p>Kies samen één of meer sommen. Je kunt hier ook afronden.</p><div class="practice-context-visual">'+(deck.metric?metricMaterialPhoto(deck):regularMaterialPhoto(deck))+'</div><ol>'+items.map(([q,a],index)=>{
+   const extra=practiceExtension(index,a,items[index-1]?.[1]);
+   return '<li><span>'+q+' '+escapeHTML(extra.question)+'</span><details><summary>Antwoord</summary><strong>'+a+'</strong> '+escapeHTML(extra.answer)+'</details></li>';
+ }).join("")+'</ol></article>';
 }
