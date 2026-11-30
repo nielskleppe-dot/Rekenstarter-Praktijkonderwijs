@@ -317,10 +317,29 @@ function catalogOpeningPhotoBase(lesson,sector){
   if(lesson.visualTopic==='clock'||lesson.example.model?.kind==='clock')return taskPhoto('clock','De klok op de werkplek',sector);
   return sectorMeasurementPhoto(sector,catalogContext(lesson,sector).measurementGroup||'length');
 }
+function extendedPractice(lesson,sector){
+  const tasks=lesson.practice.map(task=>catalogTaskForSector(task,lesson,sector));
+  return tasks.map((task,index)=>{
+    let extra=practiceExtension(index,task.answer,tasks[index-1]?.answer,task.steps);
+    if(index>=3 && ["decimalCompare","decimalLimit"].includes(lesson.kind)){
+      const cm=label=>Math.round(100*Number(task.facts.find(f=>f.label===label).value.split(" ")[0].replace(",",".")));
+      const a=cm("Maat A"),b=cm("Maat B");
+      if(index===3)extra={question:"Hoeveel centimeter verschillen maat A en maat B?",answer:"Het verschil is "+Math.max(a,b)+" − "+Math.min(a,b)+" = "+Math.abs(a-b)+" cm."};
+      else if(lesson.kind==="decimalLimit"){
+        const raised=cm("Maximum")+5;
+        extra={question:"De maximummaat wordt 5 cm groter. Welke maten passen nu? Laat beide vergelijkingen zien.",answer:"Nieuwe grens: "+raised+" cm. A: "+a+" cm "+(a<=raised?"past":"is te groot")+". B: "+b+" cm "+(b<=raised?"past":"is te groot")+"."};
+      }else{
+        const smaller=a<b?"A":"B",gain=Math.abs(a-b)+2;
+        extra={question:"Maak de kortste maat "+gain+" cm langer. Welke maat is nu het grootst en hoeveel scheelt het?",answer:"Maat "+smaller+" wordt "+(Math.min(a,b)+gain)+" cm en is nu 2 cm langer."};
+      }
+    }
+    return {...task,question:[task.question,extra.question].filter(Boolean).join(" "),answer:[task.answer,extra.answer].filter(Boolean).join(" ")};
+  });
+}
 function catalogSlides(deck){
   const lesson=deck.catalog,context=catalogContext(lesson,deck.sector),h=escapeHTML;
   const example=catalogTaskForSector(lesson.example,lesson,deck.sector),exercise=catalogTaskForSector(lesson.exercise,lesson,deck.sector);
-  const practice=lesson.practice.map(task=>catalogTaskForSector(task,lesson,deck.sector));
+  const practice=extendedPractice(lesson,deck.sector);
   const photo=catalogMaterialPhoto(lesson,deck.sector,example),exercisePhoto=catalogMaterialPhoto(lesson,deck.sector,exercise);
   const discussionDeck={...deck,modelSteps:0,columnSteps:0,revealed:false};
   const evidence=(task,exercise=false)=>{
@@ -370,7 +389,7 @@ function openCatalogNotes(id) {
   if(!lesson)return;
   const h=escapeHTML,context=catalogContext(lesson,state.deck?.sector||state.sector);
   state.prep=null;
-  const task=(label,raw)=>{const item=catalogTaskForSector(raw,lesson,state.deck?.sector||state.sector);return '<section class="detail-section"><h3>'+label+'</h3><p>'+h(item.question)+'</p>'+factCards(item.facts)+catalogModel(item,{catalog:lesson,step:3,revealed:true,columnSteps:99,modelSteps:99},false)+
+  const task=(label,raw,prepared=false)=>{const item=prepared?raw:catalogTaskForSector(raw,lesson,state.deck?.sector||state.sector);return '<section class="detail-section"><h3>'+label+'</h3><p>'+h(item.question)+'</p>'+factCards(item.facts)+catalogModel(item,{catalog:lesson,step:3,revealed:true,columnSteps:99,modelSteps:99},false)+
     '<ol>'+item.steps.map(step=>'<li>'+h(step)+'</li>').join("")+'</ol><p><strong>'+h(item.answer)+'</strong></p></section>';};
   $("details").setAttribute("aria-label","Les voorbereiden");
   $("details-body").innerHTML='<div class="detail-head"><h2>'+h(lesson.title)+'</h2>'+detailsCloseButton()+'</div>'+
@@ -379,7 +398,7 @@ function openCatalogNotes(id) {
     '<button type="button" class="btn primary" data-catalog-open="'+lesson.id+'">Presenteren</button></section>'+
     task("Docentvoorbeeld",lesson.example)+task("Klassenvraag",lesson.exercise)+
     '<section class="detail-section"><h3>Steun en uitdaging</h3><p>'+h(lesson.exercise.hint)+'</p><p>'+h(lesson.challenge.question)+'</p>'+factCards(lesson.challenge.facts)+'<p>'+h(lesson.challenge.answer)+'</p></section>'+
-    lesson.practice.map((item,index)=>task("Extra som "+(index+1),item)).join("");
+    extendedPractice(lesson,state.deck?.sector||state.sector).map((item,index)=>task("Extra som "+(index+1),item,true)).join("");
   if(!$("details").open)$("details").showModal();
 }
 
