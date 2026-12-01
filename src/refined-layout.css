@@ -672,3 +672,5 @@ html:fullscreen .presentation-frame{max-width:1800px;margin:auto}
 #feedback-status:empty { display:none; }
 #feedback-close { margin-top:.5rem; }
 @media(max-width:650px){.deck-tools [data-action="feedback"] { font-size:.75rem; white-space:normal; padding:.3rem; }}
+
+#hero .hero-copy .kit-line, #hero .hero-kicker span:last-child { color: #49364f !important; }
