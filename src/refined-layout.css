@@ -664,3 +664,11 @@ html:fullscreen .presentation-frame{max-width:1800px;margin:auto}
  .class-discussion{font-size:18px}
  .deck-progress .deck-notes{display:inline-flex;max-width:145px;line-height:1.1}
 }
+
+#lesson-feedback { width:min(30rem,94vw); max-height:90dvh; padding:1.4rem; border:0; border-radius:1rem; color:#17324b; }
+#lesson-feedback::backdrop { background:rgba(16,35,52,.55); }
+#lesson-feedback label { display:grid; gap:.3rem; margin:.9rem 0; font-weight:600; }
+#lesson-feedback :is(select,textarea,input:not([hidden]):not([type=hidden])) { width:100%; box-sizing:border-box; font:inherit; padding:.55rem; border:1px solid #8796a2; border-radius:.4rem; }
+#feedback-status:empty { display:none; }
+#feedback-close { margin-top:.5rem; }
+@media(max-width:650px){.deck-tools [data-action="feedback"] { font-size:.75rem; white-space:normal; padding:.3rem; }}

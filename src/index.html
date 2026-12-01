@@ -57,6 +57,28 @@
 <dialog id="presentation" class="presentation" aria-label="Lesstarter presenteren">
   <div class="presentation-frame" id="deck"></div>
 </dialog>
+<dialog id="lesson-feedback" aria-labelledby="feedback-title">
+  <form name="lesfeedback" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+    <input type="hidden" name="form-name" value="lesfeedback">
+    <input type="hidden" name="subject"><input type="hidden" name="sector"><input type="hidden" name="les">
+    <input type="hidden" name="niveau"><input type="hidden" name="dia"><input type="hidden" name="leslink">
+    <input hidden name="bot-field" tabindex="-1" autocomplete="off">
+    <h2 id="feedback-title">Feedback op deze les</h2>
+    <label>Waar wil je iets over kwijt?
+      <select name="categorie" required>
+        <option value="">Kies een onderwerp</option><option>Fout in een opgave of antwoord</option>
+        <option>Niveau</option><option>Uitleg, foto of voorbeeld</option><option>Wat goed werkte</option><option>Anders</option>
+      </select>
+    </label>
+    <div id="feedback-fields" hidden>
+      <label><span id="feedback-question"></span><textarea name="reactie" required rows="3" maxlength="4000"></textarea></label>
+      <label>Je naam (optioneel)<input name="docent" maxlength="100"></label>
+      <button class="btn primary" type="submit">Versturen</button>
+    </div>
+    <p id="feedback-status" role="status"></p>
+    <button class="btn" type="button" id="feedback-close">Sluiten</button>
+  </form>
+</dialog>
 <dialog id="details" class="details" aria-label="Les voorbereiden"><div id="details-body"></div></dialog>
 <dialog id="wc-assistant" class="wc-assistant" aria-label="Praktijkassistent"><div id="wc-assistant-body"></div></dialog>
 <dialog id="ai-connection" class="wc-assistant ai-connection" aria-labelledby="ai-connection-title"><div id="ai-connection-body"></div></dialog>

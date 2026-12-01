@@ -447,6 +447,7 @@ function renderDeck(){
     '<div class="deck-meta"><strong>'+h(heading)+'</strong><span>'+h(deckPhase)+'</span></div></div>'+
     '<div class="deck-tools"><select id="deck-sector" aria-label="Sector in de presentatie">'+DATA.sectors.map(item=>
       '<option value="'+item.id+'" '+(item.id===deck.sector?'selected':'')+'>'+h(item.name)+'</option>').join("")+'</select>'+
+    '<button type="button" class="btn" data-action="feedback">Feedback op deze les</button>'+
     '<button type="button" class="icon-btn" data-action="fullscreen" aria-label="Volledig scherm">'+icon("screen")+'</button>'+
     '<button type="button" class="icon-btn" data-action="close-deck" aria-label="Sluit presentatie">'+icon("close")+'</button></div><img class="deck-logo" src="'+DATA.brand.logo+'" alt="CSG Prins Maurits – Praktijkonderwijs" width="150" height="75"></header>'+
     '<section class="deck-slide" aria-label="Dia '+step+'">'+slides[step-1]+(end?numoPractice(deck):'')+'</section>'+
@@ -454,6 +455,65 @@ function renderDeck(){
     icon("left")+' Vorige</button>'+(step===3?'<button class="text-btn" data-action="close-deck">Afronden</button>':'')+'<div class="deck-progress"><span>Dia '+step+' van '+slides.length+'</span><span aria-hidden="true">'+progress+'</span><button type="button" class="text-btn deck-notes" data-action="deck-notes">Docenteninstructie</button></div>'+
     '<button type="button" class="btn primary" data-action="'+(end?'close-deck':'next-slide')+'">'+(end?'Afronden':step===3?'Extra oefenen':'Volgende '+icon("arrow"))+'</button></footer>';
 }
+const feedbackDialog=$("lesson-feedback");
+const feedbackForm=feedbackDialog.querySelector("form");
+const feedbackFields=feedbackForm.elements;
+const feedbackPrompts={
+  "Fout in een opgave of antwoord":"Bij welke opgave zag je een fout en wat klopt er volgens jou niet?",
+  "Niveau":"Welke opgave was te makkelijk of te moeilijk voor jouw groep?",
+  "Uitleg, foto of voorbeeld":"Welke uitleg, foto of welk voorbeeld zou je aanpassen?",
+  "Wat goed werkte":"Wat werkte goed bij jouw leerlingen?",
+  "Anders":"Wat wil je over deze les doorgeven?"
+};
+function openLessonFeedback(){
+  const deck=state.deck;
+  feedbackForm.reset();
+  $("feedback-fields").hidden=true;
+  $("feedback-status").textContent="";
+  const les=deck.catalog?.title ?? deck.variant?.title ?? metricItem(deck.metric.week,deck.metric.day)[0];
+  const sector=DATA.sectors.find(item=>item.id===deck.sector).name;
+  const jaar=deck.catalog?.year ?? state.year;
+  const context={les,sector,niveau:Number(jaar)===2?"Verdieping":"Basis",dia:deck.step,leslink:location.href};
+  for(const [key,value] of Object.entries(context))feedbackFields[key].value=value;
+  feedbackDialog.showModal();
+  feedbackFields.categorie.focus();
+}
+feedbackFields.categorie.addEventListener("change",()=>{
+  const question=feedbackPrompts[feedbackFields.categorie.value];
+  $("feedback-question").textContent=question || "";
+  $("feedback-fields").hidden=!question;
+  if(question)feedbackFields.reactie.focus();
+});
+$("feedback-close").onclick=()=>feedbackDialog.close();
+feedbackDialog.addEventListener("cancel",event=>{
+  if(feedbackForm.dataset.sending)event.preventDefault();
+});
+feedbackForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(feedbackForm.dataset.sending)return;
+  if(!feedbackFields.reactie.value.trim()){
+    $("feedback-status").textContent="Schrijf eerst een korte toelichting.";
+    feedbackFields.reactie.focus();
+    return;
+  }
+  feedbackFields.subject.value=["Feedback Rekenstarter",feedbackFields.categorie.value,feedbackFields.sector.value,feedbackFields.les.value,"dia "+feedbackFields.dia.value].join(" · ");
+  const body=new URLSearchParams(new FormData(feedbackForm));
+  feedbackForm.dataset.sending="true";
+  const controls=[...feedbackForm.querySelectorAll("button,select,textarea,input:not([type=hidden])")];
+  controls.forEach(control=>control.disabled=true);
+  $("feedback-status").textContent="Bezig met versturen…";
+  try{
+    const response=await fetch("/",{method:"POST",body,signal:AbortSignal.timeout(20000)});
+    if(!response.ok)throw Error();
+    feedbackDialog.close();
+    showToast("Bedankt, je feedback is verstuurd.");
+  }catch{
+    $("feedback-status").textContent="Versturen is niet gelukt. Je tekst staat er nog. Probeer het opnieuw.";
+  }finally{
+    controls.forEach(control=>control.disabled=false);
+    delete feedbackForm.dataset.sending;
+  }
+});
 function changeSlide(step){
   if(!state.deck||!Number.isInteger(step)||step<1||step>4||state.deck.step===step) return;
   state.deck.step=step;
@@ -494,7 +554,7 @@ $("presentation").addEventListener("close",()=>{
 });
 $("details").addEventListener("close",()=>{state.prep=null;state.draft=null;});
 document.addEventListener("keydown",event=>{
-  if(!$("presentation").open || $("details").open || !state.deck || event.target?.closest?.("select,input,textarea,[contenteditable]")) return;
+  if($("lesson-feedback").open || !$("presentation").open || $("details").open || !state.deck || event.target?.closest?.("select,input,textarea,[contenteditable]")) return;
   if(event.key==="ArrowRight"){event.preventDefault();changeSlide(state.deck.step+1);}
   if(event.key==="ArrowLeft"){event.preventDefault();changeSlide(state.deck.step-1);}
 });
@@ -506,6 +566,7 @@ document.addEventListener("click",event=>{
   }
   if(!btn || btn.disabled) return;
   const d=btn.dataset;
+  if(d.action==="feedback")openLessonFeedback();
   if(d.page){const pageUrl=new URL(location.href);pageUrl.hash=d.page==="lessen"?"lessen":d.page==="metrieklessen"?"metrieklessen":"";writeHash(pageUrl.href);state.page=d.page;state.editLesson=null;if(d.page==="workcards")openWorkcards();else renderPage();}
   if(d.year){state.selectedDay=null;state.year=Number(d.year);disk.put("year",state.year);state.editLesson=null;renderPage();}
   if(d.homeDay){state.selectedDay=d.homeDay;state.pinned=true;renderPage();}
