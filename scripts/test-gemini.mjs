@@ -90,6 +90,23 @@ try{
    assert.equal(list.minItems,3);
    assert.equal(list.maxItems,3);
  }
+ const pastry=structuredClone(fields);
+ pastry.title='Amandelstaaf maken';
+ pastry.materials=[{name:'Bladerdeeg',amount:'1 plakje'}];
+ pastry.steps[0].text='Leg het plakje op bakpapier.';
+ const revise={card:pastry,question:'Gebruik vier plakjes bladerdeeg per amandelstaaf.',mode:'revise'};
+ response=geminiText('{"changes":[]}');
+ await ask(revise);
+ const revisionInput=JSON.parse(requests.at(-1).body.contents[0].parts[0].text);
+ const target=veld=>revisionInput.velden.find(field=>field.veld===veld).id;
+ response=geminiText(JSON.stringify({changes:[{id:target('materials.0.amount'),value:'4 plakjes'},{id:target('steps.0.text'),value:'Leg de vier plakjes tegen elkaar op bakpapier.'}]}));
+ r=await ask(revise);
+ assert.equal(r.status,200);
+ assert.equal(r.data.card.materials[0].amount,'4 plakjes');
+ assert.match(r.data.card.steps[0].text,/vier plakjes/);
+ assert.equal(r.data.card.steps[0].image,pastry.steps[0].image);
+ assert.deepEqual(r.data.card.math,pastry.math);
+ assert.equal(r.data.changes.length,2);
  const data=JSON.parse(await read('src/lesson-data.json'));
  const lesson=data.years[0][0].lessons[0];
  response=geminiText(JSON.stringify({title:'Meten op stage',context:'Lees de maat af voor je begint.',tip:'Benoem de eenheid.'}));

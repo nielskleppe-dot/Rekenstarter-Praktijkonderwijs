@@ -71,7 +71,7 @@ function renderWorkcards(){
     return;
   }
   const c=WC.card;
-  host.innerHTML='<div class="wc-editor-top"><button class="text-btn" data-wc="back">← Alle werkkaarten</button><div class="wc-actions"><span class="wc-save-state" id="wc-save-state">'+(WC.dirty?"Niet opgeslagen":"Versie "+c.revision)+'</span><button class="btn" data-wc="assistant">Praktijkassistent</button><button class="btn primary" data-wc="save">Opslaan</button></div></div>'+
+  host.innerHTML='<div class="wc-editor-top"><button class="text-btn" data-wc="back">← Alle werkkaarten</button><div class="wc-actions"><span class="wc-save-state" id="wc-save-state">'+(WC.dirty?"Niet opgeslagen":"Versie "+c.revision)+'</span><button class="btn" data-wc="revise">Verbeter met AI</button><button class="btn" data-wc="assistant">Praktijkassistent</button><button class="btn primary" data-wc="save">Opslaan</button></div></div>'+
     '<div class="wc-editor-title"><div><span class="eyebrow">'+e(CARD_SECTORS[c.sector])+' · '+e(c.grade)+'</span><h1 id="wc-card-title">'+e(c.title)+'</h1></div><span class="label">'+(c.status==="checked"?"Gecontroleerd":"Concept · controleren")+'</span></div>'+
     '<div class="wc-workspace"><section class="wc-edit-panel" aria-label="Werkkaart bewerken"><nav class="wc-edit-tabs" aria-label="Onderdelen">'+[["opdracht","Opdracht"],["stappen","Stappen"],["oefenen","Taal & rekenen"],["docent","Docent"]].map(([k,n])=>'<button data-wc-tab="'+k+'" aria-pressed="'+(WC.tab===k)+'">'+n+'</button>').join("")+'</nav><div id="wc-fields">'+wcFields()+'</div></section>'+
     '<section class="wc-preview-panel" aria-label="A4 voorbeeldweergave"><div class="wc-preview-toolbar"><strong>Voorbeeldweergave</strong><label><input id="wc-teacher" type="checkbox" '+(WC.teacher?"checked":"")+'> Met docentblad</label></div><div class="wc-preview-actions"><button class="btn" data-wc="pdf">Download PDF</button><button class="btn" data-wc="word">Download Word</button><button class="text-btn" data-wc="print">Afdrukken</button></div><div class="wc-page-nav"><button class="icon-btn" data-wc="prev" aria-label="Vorige pagina">←</button><span id="wc-page-label"></span><button class="icon-btn" data-wc="next" aria-label="Volgende pagina">→</button></div><div class="wc-preview-scroll" id="wc-preview-scroll"><div id="wc-preview"></div></div><p class="wc-preview-caption">Eén vaste opmaak · Het logo staat op iedere pagina rechtsboven.</p></section></div>';
@@ -174,9 +174,11 @@ async function wcAsk(question,mode="chat"){
  if(WC.busy)return;
  WC.messages.push({role:"user",text:question});
  if(!service.liveCoach){WC.messages.push({role:"assistant",text:"Gemini is nog niet verbonden. De sitebeheerder kan de Google-sleutel koppelen via Beheer → Gemini koppelen. Daarna kun je hier echte AI-antwoorden en kaartvoorstellen proberen. Je ingevoerde opdracht blijft behouden."});wcChatMessages();return;}
- WC.busy=true;wcChatMessages();$("wc-proposal").textContent="Voorstel wordt gemaakt…";
+ const startingCard=WC.card, snapshot=JSON.stringify(WC.card);
+ WC.proposal=null;WC.busy=true;wcChatMessages();$("wc-proposal").textContent="Voorstel wordt gemaakt…";
  try{const r=await fetch("/api/assistant",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({mode,question,card:validateCard(WC.card)}),signal:AbortSignal.timeout(65000)});const j=await r.json();if(!r.ok)throw Error(j.error);
- WC.messages.push({role:"assistant",text:j.message});if(j.card){WC.proposal=validateCard(j.card);$("wc-proposal").innerHTML='<div class="wc-proposal"><h3>'+e(j.card.title)+'</h3><p>'+e(j.card.description)+'</p><p>'+j.card.steps.length+' stappen · '+j.card.math.items.length+' rekenvragen</p><button class="btn primary" data-wc="apply-proposal">Voorstel overnemen en bewerken</button><button class="text-btn" data-wc="discard-proposal">Voorstel wegleggen</button></div>';}else $("wc-proposal").textContent="";
+ if(WC.card!==startingCard||JSON.stringify(WC.card)!==snapshot)return;
+ WC.messages.push({role:"assistant",text:j.message});if(j.card){WC.proposal=validateCard(j.card);$("wc-proposal").innerHTML='<div class="wc-proposal"><h3>'+e(j.card.title)+'</h3><p>'+e(j.card.description)+'</p><p>'+j.card.steps.length+' stappen · '+j.card.math.items.length+' rekenvragen</p>'+(j.changes||[]).map(change=>'<p><del>'+e(change.before)+'</del><br><strong>'+e(change.after)+'</strong></p>').join('')+'<button class="btn primary" data-wc="apply-proposal">Voorstel overnemen en bewerken</button><button class="text-btn" data-wc="discard-proposal">Voorstel wegleggen</button></div>';}else $("wc-proposal").textContent="";
  }catch(error){WC.messages.push({role:"assistant",text:error.message});$("wc-proposal").textContent="";}finally{WC.busy=false;wcChatMessages();}
 }
 function wcHelp(action){
@@ -199,7 +201,7 @@ document.addEventListener("change",async event=>{
  if(el.dataset.cardImage&&el.files?.[0]){try{setPath(WC.card,el.dataset.cardImage,await wcPhoto(el.files[0]));setPath(WC.card,el.dataset.altPath,el.files[0].name.replace(/\.[^.]+$/,""));WC.card.teacher.images="Eigen foto’s en eventuele voorbeeldillustraties. Controleer de beeldbron en gebruik de exacte gegevens in de tekst.";wcDirty();renderWorkcards();}catch(error){showToast(error.message);}}
  if(el.hasAttribute("data-wc-import")&&el.files?.[0])await wcImport(el.files[0]);
 });
-document.addEventListener("submit",event=>{if(event.target.id==="wc-chat-form"){event.preventDefault();wcAsk(String(new FormData(event.target).get("question")));}});
+document.addEventListener("submit",event=>{if(event.target.id==="wc-chat-form"){event.preventDefault();wcAsk(String(new FormData(event.target).get("question")),event.target.dataset.mode||"chat");}});
 document.addEventListener("click",async event=>{
  const b=event.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;
  if(d.wcExample){wcUseExample(d.wcExample);return;}
@@ -219,6 +221,18 @@ document.addEventListener("click",async event=>{
  if(a==="history")await wcHistory();
  if(a==="prev"){WC.page--;wcRenderPreview();}
  if(a==="next"){WC.page++;wcRenderPreview();}
+ if(a==="revise"){
+   if(WC.busy)return;
+   wcChat();
+   const form=$("wc-chat-form");
+   $("wc-assistant-body").querySelector("h2").textContent="Verbeter je praktijkkaart";
+   for(const el of $("wc-assistant-body").querySelectorAll(".wc-chat-modes,.wc-chat-actions"))el.remove();
+   form.dataset.mode="revise";
+   form.elements.question.placeholder="Bijvoorbeeld: gebruik vier plakjes bladerdeeg per amandelstaaf en pas de werkstappen daarop aan.";
+   form.querySelector('[type="submit"]').textContent="Stel wijzigingen voor";
+   form.querySelector('[data-wc="generate"]').remove();
+   form.elements.question.focus();
+ }
  if(a==="assistant"||a==="chat-card")wcChat();
  if(a==="close-chat")$("wc-assistant").close();
  if(a==="chat-coach"){$("wc-assistant").close();openPrep(weekRecord().lessons.find(l=>l.id===WC.card.linkedLesson)||weekRecord().lessons[0]);}
