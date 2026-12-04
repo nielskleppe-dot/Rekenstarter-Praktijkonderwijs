@@ -73,9 +73,9 @@ try{
  count=requests.length;r=await ask();assert.equal(r.status,200);assert.equal(r.data.message,'Het tweede verzoek slaagt.');
  assert.equal(requests.length-count,2);assert.equal(responseQueue.length,0);
 
- const fields=structuredClone(assistantBody.card);fields.steps[0].title='Gewijzigde eerste stap';
+ const fields=structuredClone(assistantBody.card);fields.math.items.push({question:'Hoe controleer je de bestelling?',answer:'Vergelijk met je berekening.'});fields.steps[0].title='Gewijzigde eerste stap';
  response=geminiText(JSON.stringify(fields));
- r=await ask({...assistantBody,mode:'card'});assert.equal(r.status,200);assert.equal(r.data.card.status,'draft');assert.equal(r.data.card.steps[0].image,'');
+ r=await ask({...assistantBody,mode:'card'});assert.equal(r.status,200);assert.deepEqual(r.data.card.math.items.map(item=>item.question.split(' ')[0]),['★','★★','★★★']);assert.equal(r.data.card.status,'draft');assert.equal(r.data.card.steps[0].image,'');
  sent=requests.at(-1);assert.equal(sent.body.generationConfig.responseMimeType,'application/json');
  assert.equal(sent.body.generationConfig.responseJsonSchema.type,'object');assert.equal(sent.body.generationConfig.maxOutputTokens,8400);
  assert(!JSON.stringify(sent.body).includes('data:image'));
