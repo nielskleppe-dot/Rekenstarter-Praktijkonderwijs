@@ -153,7 +153,7 @@ function shapeReference(row){
  return measurementVisual({kind:'measureBox',length:10,width:10,height:10},{zoom:false})+'<p>Deze bak heeft binnenmaten van 10 × 10 × 10 cm. De inhoud is 1.000 cm³. Er past 1 liter in.</p>';
 }
 const measurePrep={
- length:["rolmaat, schilderstape en een strook karton","Leg de nul tegen de rand. Laat eerst schatten waar het eindpunt komt.","Wijs één meter aan. Ligt de gevraagde lengte ervoor of erna?","Laat de leerling de juiste plek markeren en vanaf nul nameten."],
+ length:["rolmaat, schilderstape, een strook karton en per tweetal een liniaal met millimeterverdeling, papier en potlood","Leg de nul tegen de rand. Laat eerst schatten waar het eindpunt komt.","Wijs één meter aan. Ligt de gevraagde lengte ervoor of erna?","Laat de leerling de juiste plek markeren en vanaf nul nameten."],
  volume:["maatbeker, literpak en water","Schenk een halve liter in en bekijk de streep op ooghoogte.","Zoek eerst de literstreep. Welke maatstreep is de helft daarvan?","Laat de leerling tot de gevraagde streep schenken en de maat hardop aflezen."],
  mass:["weegschaal, bakje en afweegmateriaal","Zet het bakje op de schaal en zet de schaal op nul.","Wijs de eenheid op de schaal aan. Hoeveel gram is één kilogram?","Laat de leerling de hoeveelheid afwegen en de eenheid noemen."],
  area:["ruitjespapier, liniaal en potlood","Teken een vierkant van 10 cm bij 10 cm op centimeterruitjes.","Tel één rij vakjes. Hoeveel van die rijen bedekken het vlak?","Laat de leerling het vlak aanwijzen en de oppervlakte met vierkante eenheid noteren."],

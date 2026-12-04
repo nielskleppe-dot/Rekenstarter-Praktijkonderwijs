@@ -402,8 +402,23 @@ const specificChecks={
  decimalFit:["De beschikbare ruimte is 0,9 m. Past een strook van 85 cm?","Ja, met 5 cm ruimte.","Markeer eerst 90 cm op de rolmaat."],
  cmCompare:["Welke maat is langer: 0,8 m of 75 cm? Wijs beide aan.","0,8 m is 80 cm en dus 5 cm langer.","Leg twee stukjes tape op dezelfde rolmaat."]
 };
+const rulerWeekTypes=["ruler","cm","decimalCm","cmCompare","fit","decimalFit"];
+function millimetreRuler(mm){
+ const step=8,zero=24, ticks=[];
+ for(let i=0;i<=60;i++){
+   const x=zero+i*step, length=i%10===0?27:i%5===0?19:11;
+   ticks.push('<path d="M'+x+' 41v'+length+'" stroke="#25343c" stroke-width="1.6"/>');
+   if(i%10===0)ticks.push('<text x="'+x+'" y="88" text-anchor="middle" font-size="18">'+i+'</text>');
+ }
+ return '<svg viewBox="0 0 530 116" style="display:block;width:100%;max-width:620px;height:auto" role="img" aria-label="Een houten strip vanaf nul op een liniaal met centimeters en millimeterstreepjes">'+
+   '<rect x="'+zero+'" y="7" width="'+mm*step+'" height="32" fill="#be915d"/>'+
+   '<path d="M'+zero+' 16h'+(mm*step-9)+' M'+(zero+12)+' 29h'+(mm*step-17)+'" stroke="#ad8053"/>'+
+   '<rect x="3" y="41" width="524" height="73" rx="4" fill="#dbe1e3" stroke="#87959c"/>'+
+   '<g fill="#16292f" font-family="sans-serif">'+ticks.join("")+'<text x="15" y="107" font-size="13">cm</text><text x="84" y="107" font-size="13">Tussen twee kleine streepjes zit 1 mm.</text></g></svg>';
+}
 function practiceCheck(lesson){
- const base=practiceChecks.find(c=>c.types.split(" ").includes(lesson.type));
+ let base=practiceChecks.find(c=>c.types.split(" ").includes(lesson.type));
+ if(rulerWeekTypes.includes(lesson.type))base={...base,kit:base.kit+" · Per tweetal: een echte liniaal met millimeterverdeling, papier en potlood."};
  const override=specificChecks[lesson.type];
  if(!override)return base;
  const [question,answer,repair]=override;
@@ -473,14 +488,22 @@ function practiceExtension(index, answer, previousAnswer, steps = []) {
 
 function extraPractice(deck){
  const items=Array.from({length:5},(_,i)=>{
+   const lengthLesson=deck.metric?metricItem(deck.metric.week,deck.metric.day)[1]==="length":rulerWeekTypes.includes(deck.lesson.type);
+   if(lengthLesson && i>=3){
+     const week=deck.metric?deck.metric.week+1:Number(deck.lesson.id.split("-")[1]);
+     const mm=[37,24,43,28,34,52][(week-1)%6];
+     if(i===3)return ["Lees de lengte van de strip af in millimeters. Teken met je eigen liniaal een even lange lijn."+millimetreRuler(mm),mm+" mm.",true];
+     const target=mm+9,cm=Math.floor(target/10),rest=target%10;
+     return ["Teken een lijn van "+cm+" cm en "+rest+" mm. Schrijf de lengte in millimeters erbij. Laat je maatje nameten.",cm+" cm = "+(cm*10)+" mm. Samen "+target+" mm.",true];
+   }
    if(!deck.metric)return drillItem(deck.lesson.type,i);
    const [,row,from,to]=metricItem(deck.metric.week,deck.metric.day);
    const values=state.year===2?[0.25,1.5,0.75,2.4,3.05]:[1,2,5,0.5,1.25];
    const value=values[i]*(metricRows[row][1].split(" ").indexOf(from)>metricRows[row][1].split(" ").indexOf(to)?measureRoute(row,to,from,1).factor**measureRoute(row,to,from,1).count:1);
    return [metricNumber(value)+" "+from+" = … "+to,measureRoute(row,from,to,value).values.at(-1)+" "+to];
  });
- return '<article class="drill-board"><h2>Nog even oefenen?</h2><p>Kies samen één of meer sommen. Je kunt hier ook afronden.</p><div class="practice-context-visual">'+(deck.metric?metricMaterialPhoto(deck):regularMaterialPhoto(deck))+'</div><ol>'+items.map(([q,a],index)=>{
-   const extra=practiceExtension(index,a,items[index-1]?.[1]);
+ return '<article class="drill-board"><h2>Nog even oefenen?</h2><p>Kies samen één of meer sommen. Je kunt hier ook afronden.</p><div class="practice-context-visual">'+(deck.metric?metricMaterialPhoto(deck):regularMaterialPhoto(deck))+'</div><ol>'+items.map(([q,a,complete],index)=>{
+   const extra=complete?{question:"",answer:""}:practiceExtension(index,a,items[index-1]?.[1]);
    return '<li><span>'+q+' '+escapeHTML(extra.question)+'</span><details><summary>Antwoord</summary><strong>'+a+'</strong> '+escapeHTML(extra.answer)+'</details></li>';
  }).join("")+'</ol></article>';
 }
