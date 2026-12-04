@@ -410,11 +410,11 @@ function millimetreRuler(mm){
    ticks.push('<path d="M'+x+' 41v'+length+'" stroke="#25343c" stroke-width="1.6"/>');
    if(i%10===0)ticks.push('<text x="'+x+'" y="88" text-anchor="middle" font-size="18">'+i+'</text>');
  }
- return '<svg viewBox="0 0 530 116" style="display:block;width:100%;max-width:620px;height:auto" role="img" aria-label="Een houten strip vanaf nul op een liniaal met centimeters en millimeterstreepjes">'+
+ return '<svg viewBox="0 0 530 116" style="display:block;width:100%;max-width:620px;height:auto" role="img" aria-label="Een houten strip vanaf nul op een millimeterliniaal van 0 tot 60 mm">'+
    '<rect x="'+zero+'" y="7" width="'+mm*step+'" height="32" fill="#be915d"/>'+
    '<path d="M'+zero+' 16h'+(mm*step-9)+' M'+(zero+12)+' 29h'+(mm*step-17)+'" stroke="#ad8053"/>'+
    '<rect x="3" y="41" width="524" height="73" rx="4" fill="#dbe1e3" stroke="#87959c"/>'+
-   '<g fill="#16292f" font-family="sans-serif">'+ticks.join("")+'<text x="15" y="107" font-size="13">cm</text><text x="84" y="107" font-size="13">Tussen twee kleine streepjes zit 1 mm.</text></g></svg>';
+   '<g fill="#16292f" font-family="sans-serif">'+ticks.join("")+'<text x="15" y="107" font-size="13">mm</text><text x="84" y="107" font-size="13">Tussen twee kleine streepjes zit 1 mm.</text></g></svg>';
 }
 function practiceCheck(lesson){
  let base=practiceChecks.find(c=>c.types.split(" ").includes(lesson.type));
@@ -487,8 +487,9 @@ function practiceExtension(index, answer, previousAnswer, steps = []) {
 }
 
 function extraPractice(deck){
+const lengthLesson=deck.metric?metricItem(deck.metric.week,deck.metric.day)[1]==="length":rulerWeekTypes.includes(deck.lesson.type);
+ const mondayLength=lengthLesson && (deck.metric?deck.metric.day===0:deck.lesson.day==="ma" || deck.lesson.id.endsWith("-ma"));
  const items=Array.from({length:5},(_,i)=>{
-   const lengthLesson=deck.metric?metricItem(deck.metric.week,deck.metric.day)[1]==="length":rulerWeekTypes.includes(deck.lesson.type);
    if(lengthLesson && i>=3){
      const week=deck.metric?deck.metric.week+1:Number(deck.lesson.id.split("-")[1]);
      const mm=[37,24,43,28,34,52][(week-1)%6];
@@ -502,7 +503,7 @@ function extraPractice(deck){
    const value=values[i]*(metricRows[row][1].split(" ").indexOf(from)>metricRows[row][1].split(" ").indexOf(to)?measureRoute(row,to,from,1).factor**measureRoute(row,to,from,1).count:1);
    return [metricNumber(value)+" "+from+" = … "+to,measureRoute(row,from,to,value).values.at(-1)+" "+to];
  });
- return '<article class="drill-board"><h2>Nog even oefenen?</h2><p>Kies samen één of meer sommen. Je kunt hier ook afronden.</p><div class="practice-context-visual">'+(deck.metric?metricMaterialPhoto(deck):regularMaterialPhoto(deck))+'</div><ol>'+items.map(([q,a,complete],index)=>{
+ return '<article class="drill-board"><h2>Nog even oefenen?</h2><p>Kies samen één of meer sommen. Je kunt hier ook afronden.</p><div class="practice-context-visual">'+(mondayLength?instrumentPhoto('length'):deck.metric?metricMaterialPhoto(deck):regularMaterialPhoto(deck))+'</div><ol>'+items.map(([q,a,complete],index)=>{
    const extra=complete?{question:"",answer:""}:practiceExtension(index,a,items[index-1]?.[1]);
    return '<li><span>'+q+' '+escapeHTML(extra.question)+'</span><details><summary>Antwoord</summary><strong>'+a+'</strong> '+escapeHTML(extra.answer)+'</details></li>';
  }).join("")+'</ol></article>';
