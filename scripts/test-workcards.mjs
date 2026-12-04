@@ -67,7 +67,7 @@ try {
  assert.equal(requests.at(-1).url,'https://api.openai.com/v1/responses');
  assert.equal(requests.at(-1).body.model,'gpt-6-luna');assert.deepEqual(requests.at(-1).body.reasoning,{effort:'none'});
  assert.equal(requests.at(-1).body.store,false);assert.equal(requests.at(-1).body.max_output_tokens,650);
- const fields=structuredClone(examples[0]);fields.steps[0].title='Een aangepaste eerste stap';
+ const fields=structuredClone(examples[0]);fields.math.items.push({question:'Hoe controleer je de bestelling?',answer:'Vergelijk met je berekening.'});fields.steps[0].title='Een aangepaste eerste stap';
  providerResponse=textResponse(JSON.stringify(fields));
  r=await aiSend('/api/assistant',{mode:'card',question:'Maak een werkkaart met taal- en rekendoelen.',card});
  assert.equal(r.status,200);assert.equal(r.data.card.status,'draft');assert.equal(r.data.card.steps[0].image,'');

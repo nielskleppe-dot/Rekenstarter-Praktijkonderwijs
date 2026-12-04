@@ -62,14 +62,16 @@ function emptyCard(context={}) {
     teacher:{before:"",support:"",challenge:"",images:""}};
 }
 function cardSchema() {
-  const str={type:"string"};
+  const str=(limit,required=false)=>({type:"string",description:(required?"Vul dit veld in. ":"")+"Maximaal "+limit+" tekens."});
   const obj=properties=>({type:"object",additionalProperties:false,properties,required:Object.keys(properties)});
-  const arr=items=>({type:"array",items});
-  return obj({title:str,description:str,duration:str,goals:obj({practice:str,language:str,math:str}),
-    materials:arr(obj({name:str,amount:str})),tools:str,precautions:arr(str),
-    steps:arr(obj({title:str,text:str,alt:str,check:str})),
-    words:arr(obj({word:str,definition:str})),oral:obj({question:str,start:str,answer:str}),
-    math:obj({title:str,items:arr(obj({question:str,answer:str})),hint:str,extra:str,extraAnswer:str}),
-    reflection:arr(str),teacher:obj({before:str,support:str,challenge:str,images:str})});
+  const arr=(items,minItems,maxItems)=>({type:"array",items,minItems,maxItems});
+  return obj({title:str(140,true),description:str(500),duration:str(120),
+    goals:obj({practice:str(300,true),language:str(300,true),math:str(300,true)}),
+    materials:arr(obj({name:str(100,true),amount:str(120,true)}),1,24),tools:str(600),precautions:arr(str(400),0,6),
+    steps:arr(obj({title:str(90,true),text:str(650,true),alt:str(220),check:str(220)}),1,30),
+    words:arr(obj({word:str(70,true),definition:str(180,true)}),3,3),
+    oral:obj({question:str(250,true),start:str(180),answer:str(400,true)}),
+    math:obj({title:str(100),items:arr(obj({question:str(396,true),answer:str(500,true)}),3,3),hint:str(350),extra:str(400),extraAnswer:str(500)}),
+    reflection:arr(str(180,true),3,3),
+    teacher:obj({before:str(1400),support:str(1400),challenge:str(1400),images:str(1400)})});
 }
-
