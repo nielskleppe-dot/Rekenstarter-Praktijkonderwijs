@@ -86,7 +86,20 @@ function homeLessonTitle(lesson){
  const titles={count:"Klopt de telling?",line:"Waar hoort het aantal?",diff:"Hoeveel scheelt het?",add:"Wat is samen nodig?",bridge:"De levering is binnen",sub:"Wat blijft er over?",refill:"Vul de voorraad aan",need:"Is er genoeg voor de klus?",multiply:"Hoeveel is het samen?",divide:"Verdeel de bestelling",round:"Maak een snelle inschatting",estimate:"Schat eerst, controleer daarna",stock:"Werk de voorraad bij",rest:"Wat doe je met de rest?",pack:"Kan de hele bestelling mee?",both:"Hoeveel bakken moeten mee?",ruler:"Lees de maat goed af",cm:"Geef de juiste maat door",decimalCm:"Van meters naar centimeters",decimalEqual:"Zijn de maten gelijk?",decimalCompare:"Welke maat is groter?",cmCompare:"Vergelijk de twee lengtes",decimalLimit:"Welke maat past?",fit:"Past het op deze plek?",decimalFit:"Past het op deze plek?",scale:"Lees het gewicht af",gram:"Hoeveel gram is het?",massCompare:"Welke hoeveelheid is zwaarder?",massRefill:"Weeg de juiste hoeveelheid af"};
  return titles[lesson.type]??lesson.theme;
 }
-function homePhoto(variant,className=""){
+const weekEightPhotoIds={
+ groen:{ma:"groen-084-scale",di:"groen-055-round",do:"groen-015-pack"},
+ techniek:{ma:"techniek-084-scale",di:"techniek-055-round",do:"techniek-044-linechange"},
+ eco:{ma:"eco-084-scale",di:"eco-001-bridge",do:"eco-086-massrefill"},
+ zw:{ma:"zw-084-scale",di:"zw-055-round",do:"zw-001-bridge"},
+ hbr:{ma:"hbr-084-scale",di:"hbr-061-sumvalues",do:"hbr-012-columnsub"}
+};
+function weekEightPhoto(lesson,sector){
+ if(!lesson||!/^\d+-8-/.test(lesson.id))return null;
+ return lessonPhotosById.get(weekEightPhotoIds[sector]?.[lesson.day]);
+}
+function homePhoto(variant,className="",lesson=null,sector=state.sector){
+ const opening=weekEightPhoto(lesson,sector);
+ if(opening)return '<div class="home-photo '+className+'" role="img" aria-label="'+escapeHTML(opening.alt)+'"><span style="background-image:url('+escapeHTML(opening.url)+');background-position:center;background-size:cover"></span></div>';
  const im=variant.workplace?.lessonImage;
  if(!im||!DATA.images[im.group])return "";
  const x=100*(im.index%im.columns)/(im.columns-1),y=100*Math.floor(im.index/im.columns)/(im.rows-1);
@@ -101,13 +114,13 @@ function renderOverview(){
  const greeting=hour<12?"Goedemorgen":hour<18?"Goedemiddag":"Goedenavond";
  const selected=featured?.lesson,variant=selected?activeVariant(selected):null;
  const badge=featured?.date===day?"Vandaag":state.pinned?"Jouw leskeuze":featured?.date>day?"Volgende les":"Laatste les van dit blok";
- $("hero").innerHTML=featured?'<div class="hero-copy"><p class="home-welcome">'+greeting+'. Dit is jouw rekenstart.</p><div class="hero-kicker"><span class="hero-pill">'+badge+'</span><span>'+h(dateLabel(featured.date,{weekday:"long",day:"numeric",month:"long"}))+' · Week '+(featured.week+1)+'</span></div><h1>'+h(homeLessonTitle(selected))+'</h1><p class="home-lesson-meta">'+h('Leerjaar 3/4 · '+sectorInfo().name+' · '+variant.material)+'</p><p class="home-goal">'+h(goalFor(selected))+'</p><p class="kit-line"><strong>Leg klaar</strong> · '+h(practiceCheck(selected).kit)+'</p><div class="home-primary-actions"><button type="button" class="btn primary" data-start="'+selected.day+'">'+icon("play")+' Presenteren</button><button type="button" class="btn home-prepare" data-prep="'+selected.day+'">Bereid de les voor</button></div><p class="home-duration">3 dia’s + extra oefenen <span>·</span> 6–8 minuten <span>·</span> Samen kijken, rekenen en bespreken</p></div><div class="hero-preview">'+homePhoto(variant,"featured-photo")+'<span class="photo-credit">Beroepsbeeld · AI-illustratie</span><div class="hero-image-label">'+icon(sectorInfo().icon)+'<span>'+h(variant.material)+'</span></div></div>':
+ $("hero").innerHTML=featured?'<div class="hero-copy"><p class="home-welcome">'+greeting+'. Dit is jouw rekenstart.</p><div class="hero-kicker"><span class="hero-pill">'+badge+'</span><span>'+h(dateLabel(featured.date,{weekday:"long",day:"numeric",month:"long"}))+' · Week '+(featured.week+1)+'</span></div><h1>'+h(homeLessonTitle(selected))+'</h1><p class="home-lesson-meta">'+h('Leerjaar 3/4 · '+sectorInfo().name+' · '+variant.material)+'</p><p class="home-goal">'+h(goalFor(selected))+'</p><p class="kit-line"><strong>Leg klaar</strong> · '+h(practiceCheck(selected).kit)+'</p><div class="home-primary-actions"><button type="button" class="btn primary" data-start="'+selected.day+'">'+icon("play")+' Presenteren</button><button type="button" class="btn home-prepare" data-prep="'+selected.day+'">Bereid de les voor</button></div><p class="home-duration">3 dia’s + extra oefenen <span>·</span> 6–8 minuten <span>·</span> Samen kijken, rekenen en bespreken</p></div><div class="hero-preview">'+homePhoto(variant,"featured-photo",selected)+'<span class="photo-credit">Beroepsbeeld · AI-illustratie</span><div class="hero-image-label">'+icon(sectorInfo().icon)+'<span>'+h(weekEightPhoto(selected,state.sector)?.material||variant.material)+'</span></div></div>':
  '<div class="hero-copy"><p class="home-welcome">'+greeting+'.</p><h1>Deze week is vrij.</h1><p class="home-goal">De lesmomenten in deze week zijn vervallen. Kies hieronder een andere week.</p></div>';
  $("home-year-picker").innerHTML=yearButtons();
  $("sectors").innerHTML=DATA.sectors.map(sector=>{
   const sample=record.lessons.find(l=>!isCancelled(state.week,l))??record.lessons[0];
   const v=activeVariant(sample,sector.id);
-  return '<button type="button" class="sector" data-sector="'+sector.id+'" aria-pressed="'+(state.sector===sector.id)+'">'+homePhoto(v,"sector-thumbnail")+'<span class="sector-copy"><strong>'+h(sector.name)+'</strong><small>'+h(sector.caption)+'</small></span><span class="sector-check" aria-hidden="true">'+(state.sector===sector.id?icon("check"):"")+'</span></button>';
+  return '<button type="button" class="sector" data-sector="'+sector.id+'" aria-pressed="'+(state.sector===sector.id)+'">'+homePhoto(v,"sector-thumbnail",sample,sector.id)+'<span class="sector-copy"><strong>'+h(sector.name)+'</strong><small>'+h(sector.caption)+'</small></span><span class="sector-check" aria-hidden="true">'+(state.sector===sector.id?icon("check"):"")+'</span></button>';
  }).join("");
  $("home-day-picker").innerHTML=record.lessons.map(l=>{
   const slot=slotFor(l),cancelled=isCancelled(state.week,l);
@@ -120,7 +133,7 @@ function renderOverview(){
  $("lessons").innerHTML=record.lessons.map(lesson=>{
   const v=activeVariant(lesson),slot=slotFor(lesson),date=dayDate(state.week,slot);
   const cancelled=isCancelled(state.week,lesson),chosen=selected?.id===lesson.id,isToday=date===day&&!cancelled;
-  return '<article class="lesson'+(chosen?' is-selected':'')+(isToday?' is-today':'')+(cancelled?' is-cancelled':'')+'" data-lesson-card="'+lesson.id+'">'+homePhoto(v,"lesson-thumbnail")+'<div class="lesson-body"><div class="lesson-top"><span class="lesson-day">'+h(slot.name+' '+dateLabel(date))+'</span>'+(isToday?'<span class="label today">Vandaag</span>':chosen?'<span class="label">Geselecteerd</span>':cancelled?'<span class="label cancelled">Vervallen</span>':'')+'</div><p class="lesson-material">'+h(v.material)+'</p><h3>'+h(homeLessonTitle(lesson))+'</h3><p class="lesson-learning-goal">'+h(goalFor(lesson))+'</p><div class="lesson-bottom"><span class="lesson-duration">'+icon("calendar")+' 6–8 minuten</span><div class="lesson-actions"><button type="button" class="btn '+(chosen?'primary':'')+'" data-start="'+lesson.day+'" '+(cancelled?'disabled':'')+' aria-label="Presenteren '+h(slot.name.toLowerCase())+'">'+icon("play")+' Presenteren</button><button type="button" class="text-btn" data-prep="'+lesson.day+'" aria-label="Voorbereiden '+h(slot.name.toLowerCase())+'">Voorbereiden</button></div></div></div></article>';
+  return '<article class="lesson'+(chosen?' is-selected':'')+(isToday?' is-today':'')+(cancelled?' is-cancelled':'')+'" data-lesson-card="'+lesson.id+'">'+homePhoto(v,"lesson-thumbnail",lesson)+'<div class="lesson-body"><div class="lesson-top"><span class="lesson-day">'+h(slot.name+' '+dateLabel(date))+'</span>'+(isToday?'<span class="label today">Vandaag</span>':chosen?'<span class="label">Geselecteerd</span>':cancelled?'<span class="label cancelled">Vervallen</span>':'')+'</div><p class="lesson-material">'+h(v.material)+'</p><h3>'+h(homeLessonTitle(lesson))+'</h3><p class="lesson-learning-goal">'+h(goalFor(lesson))+'</p><div class="lesson-bottom"><span class="lesson-duration">'+icon("calendar")+' 6–8 minuten</span><div class="lesson-actions"><button type="button" class="btn '+(chosen?'primary':'')+'" data-start="'+lesson.day+'" '+(cancelled?'disabled':'')+' aria-label="Presenteren '+h(slot.name.toLowerCase())+'">'+icon("play")+' Presenteren</button><button type="button" class="text-btn" data-prep="'+lesson.day+'" aria-label="Voorbereiden '+h(slot.name.toLowerCase())+'">Voorbereiden</button></div></div></div></article>';
  }).join("");
  $("home-assistant").innerHTML='<div class="assistant-mark" aria-hidden="true">'+icon("wrench")+'</div><div class="assistant-copy"><span class="eyebrow">Praktijkassistent</span><h2>Hulp bij jouw praktijkles</h2><p>Maak een werkkaart of pas een opdracht aan voor jouw groep.</p></div><button type="button" class="btn" data-home-assistant="true">Open de praktijkassistent '+icon("arrow")+'</button>';
 }
@@ -390,8 +403,9 @@ function regularSlides(deck){
   const h=escapeHTML;
   const context=exerciseSecond?applicationFor(lesson,deck.sector,variant,deck.draft??{}).context:variant.context;
   const materialPhoto=regularMaterialPhoto(deck);
+  const opening=weekEightPhoto(lesson,deck.sector);
   return [
-    lessonOpening(materialPhoto,deck.sector,{material:variant.material}),
+    lessonOpening(opening?lessonBankPhoto(opening.id,deck.sector):materialPhoto,deck.sector,{material:opening?.material||variant.material}),
     lessonSlide('Samen bespreken',homeLessonTitle(lesson),
       '<p class="job-role">'+h(variant.context)+'</p><p class="lesson-question">'+h(example.question)+'</p>'+classDiscussion(),
       measurementEvidence(example,materialPhoto,workDocument(lesson,example,variant,exampleSecond)),goalFor(lesson)),
