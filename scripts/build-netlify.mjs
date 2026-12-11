@@ -53,6 +53,9 @@ html=html.replace('</body>','<script type="module" src="/assets/auth-client.js">
 await writeFile(join(dist,'index.html'),html);
 const assets=JSON.parse(await read('src/card-assets.json'));
 const logo=await externalImage(assets.logo.data);
+await mkdir(join(dist,'januari'),{recursive:true});
+const january=(await read('src/januari.html')).replaceAll('SCHOOL_LOGO',logo);
+await writeFile(join(dist,'januari/index.html'),january);
 const login=(await read('src/netlify-login.html')).replace('/assets/school-logo.png',logo);
 await writeFile(join(dist,'login/index.html'),login);
 await build({entryPoints:[join(root,'src/netlify-auth-client.mjs')],outfile:join(dist,'assets/auth-client.js'),bundle:true,format:'esm',platform:'browser',target:['es2022'],minify:true,legalComments:'eof'});

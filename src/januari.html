@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rekenstarter · Wegen en afwegen</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#291d39;--purple:#542976;--light:#eee8f5;--green:#00695e;--line:#dedbe4}
+body{margin:0;color:var(--ink);background:#f7f6f9;font:17px/1.45 Arial,sans-serif}
+button,select,a{font:inherit;color:inherit;cursor:pointer}
+button,select,.button{background:white;border:1px solid var(--line);border-radius:10px;padding:11px 16px;font-weight:600;text-decoration:none}
+button:hover,a:hover{filter:brightness(.94)}
+:focus-visible{outline:4px solid #e99922;outline-offset:2px}
+button:disabled{opacity:.42;cursor:default}
+.primary,[aria-pressed=true]{color:white;background:var(--purple);border-color:var(--purple)}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,main{width:min(1180px,93%);margin:auto}
+nav,.row,.actions,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{min-height:84px;justify-content:space-between}
+nav strong{font-size:25px;letter-spacing:-1px}
+.logo{width:112px;height:66px;object-fit:contain}
+main{padding:30px 0}
+.row{justify-content:space-between}
+.actions{margin-top:20px}
+.tools{font-size:15px}
+small,.tag{font-weight:bold;font-size:14px;letter-spacing:.04em}
+.tag{color:var(--purple);text-transform:uppercase}
+h1,h2,h3,p{margin:0 0 12px}
+h1{font-size:clamp(34px,4vw,56px);letter-spacing:-.045em;line-height:1.04}
+h2{font-size:clamp(23px,2vw,32px);letter-spacing:-.035em;line-height:1.16}
+.intro{margin:24px 0 28px}
+.intro p{font-size:21px;color:#544b61}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card,.panel,dialog{background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.card{display:flex;flex-direction:column;box-shadow:0 4px 14px #2c183209}
+.card img{width:100%;aspect-ratio:2/1;object-fit:cover}
+.body{padding:22px;display:flex;flex:1;flex-direction:column}
+.body .row{margin-bottom:14px;color:var(--tone)}
+.body p{color:#554e60;margin-bottom:24px}
+.body button:first-of-type{background:var(--tone);color:white;margin-top:auto;border:0}
+.body button+button{margin-top:9px}
+.panel{padding:24px;margin-top:18px}
+.panel p:last-child{margin-bottom:0}
+.subtle{font-size:15px;color:#645a71}
+.stage{display:grid;grid-template-columns:1fr 1fr;gap:4%;align-items:center;min-height:52vh;padding:3.5%;font-size:clamp(21px,2.1vw,36px)}
+.stage img{width:100%;border-radius:14px}
+.stage h1{font-size:clamp(32px,3.8vw,64px)}
+.stage button,.game button{font-size:clamp(17px,1.35vw,25px)}
+.box{padding:22px;background:var(--light);border-radius:15px}
+.answer{background:#e2f5ee;color:#07544c;padding:15px;border-radius:12px;margin-top:12px}
+details summary{cursor:pointer;font-size:19px;color:var(--purple);font-weight:bold}
+.display{font:700 clamp(38px,5vw,80px) monospace;background:#d7e8d8;color:#162f32;border:12px solid #283946;border-radius:14px;text-align:right;padding:10px 24px;letter-spacing:.02em}
+.plate{background:linear-gradient(#ecf0f3,#a3b1bc);border-radius:8px 8px 16px 16px;height:24px;margin:12px -3% 6px}
+.scale{margin:20px auto;max-width:510px;text-align:center}
+.scale .actions{justify-content:center;gap:6px}
+progress{width:100%;accent-color:var(--green)}
+dialog{max-width:min(720px,94%);max-height:90vh;overflow:auto;padding:28px;color:var(--ink)}
+dialog::backdrop{background:#1d102876}
+dialog p{margin:16px 0}
+.game{background:#241937;color:white;border-radius:22px;padding:clamp(20px,3vw,48px);margin-top:18px}
+.game button{color:var(--ink)}
+.game button.primary{background:#aff2ce}
+.game .display{background:#193433;color:#b8ffe0;border-color:#536268}
+.game .row{font-size:22px}
+.game .grid{grid-template-columns:1fr 1fr;align-items:center}
+.weights{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+.weights button{padding:20px 14px;box-shadow:0 5px #ae99c3}
+.weights button[aria-pressed=true]{background:#aff2ce;box-shadow:0 5px #469e80}
+.game h1{color:#aff2ce}
+#feedback{min-height:50px;font-weight:bold}
+.sheet{background:white;width:min(100%,210mm);padding:12mm;margin:20px auto;color:#211b30;font-size:11.5pt;line-height:1.35}
+.sheet h1{font-size:23pt}
+.sheet h2{font-size:14pt;color:var(--purple);margin:4mm 0 1mm}
+.sheet .logo{width:26mm;height:17mm}
+.sheet .example{display:flex;align-items:center;gap:5mm;padding:3mm 0;border-block:1px solid #ccc}
+.example img{width:43mm;height:29mm;object-fit:cover;border-radius:6px}
+.task{padding:1.6mm 0;break-inside:avoid}
+.line{height:6mm;border-bottom:1px dotted #95909c}
+.sheet p{margin:2mm 0}
+.sheet .solution{font-weight:bold;color:#07544c}
+@media(max-width:800px){.grid,.stage,.game .grid{grid-template-columns:1fr}.stage{gap:20px}.stage img{max-height:35vh;object-fit:contain}nav{padding:10px 0}.tools{order:3}.sheet{padding:5mm}.card img{aspect-ratio:2.5/1}}
+@page{size:A4;margin:11mm}
+@media print{body,main{margin:0;padding:0;width:100%;background:white}header,main>:not(.sheet),dialog{display:none!important}.sheet{margin:0;padding:0;width:auto;break-after:page}.sheet:last-child{break-after:auto}.sheet .row{display:flex;flex-wrap:nowrap}}
+</style>
+</head>
+<body>
+<header><nav><strong>Rekenstarter <span class="tag">3.0</span></strong><div class="tools"><button onclick="home()">Weekoverzicht</button><button onclick="guide.showModal()">Docentinfo</button><a href="/index.html">Eerdere lessen en werkkaarten</a></div><img class="logo" src="SCHOOL_LOGO" alt="CSG Prins Maurits Praktijkonderwijs"></nav></header>
+<main id="app"></main>
+<dialog id="guide"><div class="row"><h2>De week in het kort</h2><button onclick="guide.close()">Sluiten</button></div>
+<p>Leg wisbordjes en stiften klaar. Een echte weegschaal met een leeg bakje is handig. Op het bord kun je de weegschaal ook bedienen.</p>
+<p><b>Maandag · 8–10 min</b><br>Bespreek de foto één minuut. Doe het wegen voor, laat iedereen meerekenen en sluit af met de controlevraag. Laat de bordjes tegelijk omhooggaan. Gaat de omzetting mis? Bouw 1 kg op met vier keer 250 g.</p>
+<p><b>Dinsdag · 4–5 min</b><br>Haal de afspraak van maandag op. Kies de drie bordvragen of laat de klas op papier starten met de eerste drie vragen. Vraag één leerling hoe die het antwoord controleerde.</p>
+<p><b>Donderdag · 5–8 min</b><br>Kies de verdiepingsopdracht of speel vier rondes Precies goed. Iedereen noteert eerst een combinatie. Laat beide teams tegelijk hun bordjes tonen. Wissel per ronde van woordvoerder.</p>
+<p><b>Weinig tijd?</b> Kies de korte route. Met één voorbeeld en één controle zie je in drie minuten wie extra uitleg nodig heeft.</p>
+<p>Werkblad ★ basis · ★★ toepassen · ★★★ voorbereiden op mbo 1–2. Gebruik de overige vragen voor wie verder kan. De gewichten zijn oefengegevens. Lees de getallen van de opdracht af.</p>
+<p>Numo · Meten en meetkunde 1F · B2 Gewichten omrekenen</p></dialog>
+<script>
+const sectors={
+ groen:['Groen',['Diervoer afwegen','diervoer','084-scale','Waarom zet je eerst de lege schep op nul?'],['Aardbeien verpakken','aardbeien','004-divide','Hoe zorg je dat elke klant evenveel aardbeien krijgt?'],['Appels voor de boerderijwinkel','appels','015-pack','Hoe controleer je een bestelling voordat die de winkel uitgaat?']],
+ hbr:['HBR',['Meel voor het deeg','meel','084-scale','Wat gebeurt er met het deeg als je de kom meeweegt?'],['Tomaten voor de soep','tomaten','022-add','Hoe weet de kok of er genoeg tomaten zijn voor het recept?'],['Koffiebonen bestellen','koffiebonen','076-offercompare','Hoe controleer je of de leverancier genoeg koffiebonen heeft gebracht?']],
+ zw:['Zorg & Welzijn',['Handdoeken voor de was','handdoeken','028-barstock','Waarom wil je weten hoeveel de droge was weegt?'],['Havermout voor het ontbijt','havermout','084-scale','Waarom weeg je de havermout zonder de kom?'],['Brood voor de afdeling','brood','024-averagedecision','Hoe verdeel je het brood eerlijk over de mandjes?']],
+ eco:['Economie',['Een pakket verzenden','producten','084-scale','Wanneer telt het gewicht van de doos mee voor de verzendkosten?'],['Blikken soep inpakken','soepblikken','001-bridge','Waarom is het gewicht van een volle doos belangrijk voor de bezorger?'],['Noten voor een klant','noten','086-massrefill','Hoe voorkom je dat een klant betaalt voor de verpakking?']],
+ techniek:['Techniek',['Moeren afwegen','moeren','084-scale','Waarom zet je het bakje op nul voordat je moeren toevoegt?'],['Bouten voor de werkplaats','bouten','001-bridge','Kunnen twee even volle bakjes bouten verschillend wegen? Waarom?'],['Sluitringen klaarzetten','sluitringen','044-linechange','Waarom controleer je ook de maat van de ringen voor je ze inpakt?']]
+};
+const days=['Maandag 11 januari','Dinsdag 12 januari','Donderdag 14 januari'];
+const phase=['Instructie','Verwerking','Verdieping'];
+const duration=['8–10 min','4–5 min','5–8 min'];
+const colors=['#542976','#00695e','#98421d'];
+const app=document.getElementById('app');
+let sector=localStorage.getItem('januari-sector')||'groen';
+if(!Object.hasOwn(sectors,sector))sector='groen';
+let day=0,step=0,slides=[],short=false,grams=0,tared=false;
+const topic=i=>sectors[sector][i+1];
+const photo=i=>'<img src="/lesbeelden/'+sector+'-'+topic(i)[2]+'.webp" alt="'+topic(i)[0]+'">';
+const button=(text,action,style='')=>'<button class="'+style+'" onclick="'+action+'">'+text+'</button>';
+const numo='<p class="subtle">Verder oefenen in Numo · Meten en meetkunde 1F · B2 Gewichten omrekenen</p>';
+function show(html){app.innerHTML=html;window.scrollTo(0,0)}
+function home(){
+ const date=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
+ const today=['2027-01-11','2027-01-12','2027-01-14'].indexOf(date);
+ show('<div class="row"><span class="tag">Leerjaar 3/4 · Week 2 · 11–14 januari 2027</span><label>Sector <select onchange="sector=this.value;localStorage.setItem(\'januari-sector\',sector);home()">'+Object.entries(sectors).map(([id,s])=>'<option value="'+id+'" '+(sector===id?'selected':'')+'>'+s[0]+'</option>').join('')+'</select></label></div>'+
+ '<div class="intro"><h1>Wegen en afwegen</h1><p>Ik kan kilogram omrekenen naar gram en precies de juiste hoeveelheid afwegen.</p></div>'+
+ '<div class="grid">'+days.map((date,i)=>'<section class="card" style="--tone:'+colors[i]+'">'+photo(i)+'<div class="body"><div class="row"><small>'+(i===today?'Vandaag · ':'')+date+'</small><small>'+duration[i]+'</small></div><h2>'+phase[i]+'</h2><p>'+topic(i)[0]+'</p>'+button(['Start instructie','Samen oefenen','Start verdieping'][i],'start('+i+')')+button(['Korte route · 3 min','Werkblad en antwoorden','Speel Precies goed'][i],['start(0,true)','paper(0)','play()'][i])+'</div></section>').join('')+'</div><div class="panel row"><div><b>Leg klaar</b> · Wisbordjes en stiften. Eventueel een weegschaal en een bakje.</div>'+button('Print werkblad','paper(0)')+'</div><br>'+numo);
+}
+function reveal(answer){return '<details><summary>Bekijk het antwoord</summary><div class="answer">'+answer+'</div></details>'}
+function start(i,quick=false){
+ day=i;step=0;short=quick;grams=0;tared=false;
+ const [title,item,,question]=topic(i);
+ const open=[photo(i),'<h1>Wat zie je op deze foto?</h1>'+question];
+ const mass='<div class="box"><h2>1 kg = 1.000 g</h2>½ kg = 500 g<br>¼ kg = 250 g<br>1½ kg = 1.500 g</div>';
+ const problem=(q,a,visual=photo(i))=>[visual,'<h1>'+q+'</h1><p>Schrijf je antwoord met eenheid op je wisbordje.</p>'+reveal(a)];
+ if(i===0)slides=[open,[mass,'<h1>Van kilo naar gram</h1><p>Ik wil 1½ kg '+item+' afwegen. Ik splits het gewicht.</p>'+reveal('1 kg en een halve kilo.<br>1.000 g + 500 g = 1.500 g.')],
+ ['<div id="scale"></div>','<h1>Weeg 750 g af</h1><p>De lege bak weegt 100 g. Zet de weegschaal met de bak op nul. Voeg '+item+' toe.</p>'+reveal('Druk op TARRA. Voeg 500 g en 250 g toe. De bak telt nu niet mee.')],
+ problem('Er ligt 650 g '+item+' in de bak. Hoeveel moet erbij voor 1 kg?','1.000 − 650 = 350 g. Controleer met 650 + 350 = 1.000 g.',mass),
+ problem('Je hebt 1.250 g. Is dat genoeg voor 1½ kg?','Nee. 1.500 − 1.250 = 250 g tekort.','<div class="display">1.250 g</div>')];
+ if(i===1)slides=[open,problem('Hoeveel gram is 1 kg?','1 kg = 1.000 g.','<div class="box"><h1>1 kg = … g</h1>Vertel je buur hoe je dit weet.</div>'),problem('Je hebt 450 g '+item+' en nog 300 g. Hoeveel is dat samen?','450 + 300 = 750 g.'),problem('Hoeveel moet er bij 750 g om 1 kg te krijgen?','1.000 − 750 = 250 g. Controleer met 750 + 250 = 1.000 g.')];
+ if(i===2)slides=[open,problem('Je hebt 3 kg '+item+' nodig. Welke zakken kies je?','3 kg = 3.000 g. Dat kan met 4 × 750 g, met 6 × 500 g of met 2 × 750 g en 3 × 500 g.','<div class="box"><h2>Beschikbaar</h2>6 zakken van 500 g<br>4 zakken van 750 g<p>Zoek twee oplossingen.</p></div>'),problem('Je moet precies vijf zakken meenemen. Welke combinatie geeft precies 3 kg?','2 × 750 + 3 × 500 = 3.000 g. Samen zijn dat precies vijf zakken.','<div class="box">Gebruik precies vijf zakken van 500 g of 750 g. Leg uit hoe je het controleert.</div>')];
+ if(quick)slides=[slides[1],slides.at(-1)];
+ renderSlide();
+}
+function renderSlide(){
+ show('<div class="row"><span class="tag">'+phase[day]+' · '+topic(day)[0]+'</span><b>'+(step+1)+' / '+slides.length+'</b></div><section class="panel stage"><div>'+slides[step][0]+'</div><div>'+slides[step][1]+'</div></section><div class="row actions">'+button(step?'← Vorige':'← Week',step?'step--;renderSlide()':'home()')+button('Volledig scherm','toggleScreen()')+(day===1?button('Werkblad','paper(0)'):day===2?button('Spel','play()'):'')+button(step===slides.length-1?'Afronden':'Volgende →',step===slides.length-1?'home()':'step++;renderSlide()','primary')+'</div><br>'+numo);
+ if(document.getElementById('scale'))weigh();
+}
+function toggleScreen(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}
+function weigh(){
+ document.getElementById('scale').innerHTML='<div class="scale">'+(grams?topic(0)[1]+' in de bak':'Lege bak')+'<div class="plate"></div><div class="display">'+(grams+(tared?0:100))+' g</div><div class="actions">'+button('TARRA','grams=0;tared=true;weigh()','primary')+button('Opnieuw','startScale()')+'</div><div class="actions">'+[50,100,250,500].map(n=>button('+ '+n+' g','grams+='+n+';weigh()')).join('')+'</div><p aria-live="polite">'+(!tared?'De bak telt mee.':grams===750?'Precies goed!':grams>750?'Te veel. Probeer opnieuw.':'Nog '+(750-grams)+' g nodig.')+'</p></div>';
+}
+function startScale(){grams=0;tared=false;weigh()}
+function sheet(answers){
+ const item=topic(1)[1],order=topic(2)[1];
+ const tasks=[
+ ['Hoeveel gram is 1 kg?','1.000 g'],
+ ['Hoeveel gram is een halve kilo '+item+'?','500 g'],
+ ['Je weegt 300 g en 200 g '+item+' af. Hoeveel is dat samen?','300 + 200 = 500 g'],
+ ['Je hebt 650 g '+item+'. Hoeveel moet erbij voor 1 kg?','1.000 − 650 = 350 g'],
+ ['Je hebt 1.200 g nodig. Je hebt 1 kg. Hoeveel kom je tekort?','1.200 − 1.000 = 200 g'],
+ ['De bak met '+item+' weegt 950 g. De lege bak weegt 150 g. Hoeveel weegt de inhoud?','950 − 150 = 800 g'],
+ ['Verdeel 1½ kg '+order+' gelijk over 5 zakken. Hoeveel gram gaat in elke zak? Laat je berekening zien.','1½ kg = 1.500 g. Deel door 5. Elke zak krijgt 300 g.'],
+ ['Je hebt 2 kg '+order+' nodig. Je hebt zakken van 500 g en 750 g. Bedenk twee manieren en leg uit welke de minste zakken kost.','4 × 500 g of 2 × 750 g + 500 g. De tweede manier kost 3 zakken. Met 2 zakken haal je maximaal 1.500 g.']];
+ return '<article class="sheet"><div class="row"><div><small>'+sectors[sector][0]+' · Week 2 · '+(answers?'Antwoordenblad':'Leerlingblad')+'</small><h1>Wegen en afwegen</h1></div><img class="logo" src="SCHOOL_LOGO" alt="CSG Prins Maurits"></div>'+
+ (answers?'':'<p>Naam ___________________________________ &nbsp; Datum __________________</p>')+
+ '<div class="example">'+photo(1)+'<div><b>Ik kan kilogram omrekenen naar gram.</b><br>Ik kan vertellen hoe ik mijn antwoord controleer.<br>Voorbeeld · 1 kg = 1.000 g. Bij 400 g moet nog 600 g om 1 kg te krijgen.</div></div>'+
+ tasks.map(([q,a],i)=>({0:'<h2>★ Begin hier</h2>',3:'<h2>★★ Pas toe</h2>',6:'<h2>★★★ Zoek een oplossing</h2>'}[i]||'')+'<div class="task"><b>'+(i+1)+'.</b> '+q+(answers?'<div class="solution">'+a+'</div>':'<div class="line"></div>'.repeat(i===7?3:i===6?2:1))+'</div>').join('')+
+ (answers?'<p>Let op de eenheid en laat de leerling de uitkomst terugrekenen.</p>':'<p>□ Ik heb de eenheden gecontroleerd. &nbsp; □ Ik heb mijn aanpak uitgelegd.</p>')+'</article>';
+}
+function paper(mode){
+ show('<div class="row"><h2>Werkblad · '+sectors[sector][0]+'</h2>'+button('Terug','home()')+'</div><div class="actions">'+['Leerlingblad','Antwoordenblad','Beide'].map((name,i)=>button(name,'paper('+i+')',mode===i?'primary':'')).join('')+button('Print / bewaar als pdf','window.print()','primary')+'</div><p class="subtle">Kies in het afdrukvenster je printer of Opslaan als pdf. Gebruik A4 zonder kop- en voetteksten.</p>'+(mode===1?'':sheet(false))+(mode===0?'':sheet(true)));
+}
+const rounds=[
+ {target:750,limit:2,weights:[100,250,500,200,50,400]},
+ {target:1000,limit:3,weights:[350,500,250,150,400,200]},
+ {target:1250,limit:3,weights:[450,600,300,350,500,150]},
+ {target:1750,limit:4,weights:[800,450,350,150,250,300,600]}
+];
+let round,scores,chosen,checked,awarded,weights;
+function play(){round=0;scores=[0,0];nextOrder()}
+function nextOrder(){
+ chosen=[];checked=false;awarded=[false,false];weights=[...rounds[round].weights];
+ for(let i=weights.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [weights[i],weights[j]]=[weights[j],weights[i]];
+ }
+ board();
+}
+function choose(i){
+ if(checked)return;
+ if(chosen.includes(i))chosen=chosen.filter(n=>n!==i);
+ else if(chosen.length<rounds[round].limit)chosen.push(i);
+ board();
+}
+function award(i){scores[i]+=awarded[i]?-points():points();awarded[i]=!awarded[i];board()}
+function points(){return round===3?2:1}
+function board(){
+ const {target,limit}=rounds[round],sum=chosen.reduce((total,i)=>total+weights[i],0);
+ const won=sum===target&&chosen.length===limit;
+ const score='<div class="row"><b>Team A · '+scores[0]+'</b><b>Team B · '+scores[1]+'</b></div>';
+ show('<div class="row"><h2>Precies goed! · '+topic(2)[1]+'</h2>'+button('Stop spel','home()')+'</div><section class="game">'+score+'<div class="grid"><div><p>Ronde '+(round+1)+' van 4 · '+(round===3?'Dubbele punten':'1 punt')+'</p><h1>'+(round===0?'750 g':(target/1000).toLocaleString('nl-NL')+' kg')+'</h1><h2>Kies precies '+limit+' zakken.</h2><p>Schrijf eerst je combinatie op. Bordjes tegelijk omhoog! Tik daarna de zakken aan om een oplossing te testen.</p><div class="weights">'+weights.map((n,i)=>'<button aria-pressed="'+chosen.includes(i)+'" '+(checked?'disabled':'')+' onclick="choose('+i+')">'+n+' g</button>').join('')+'</div></div><div><div class="scale"><div>'+chosen.length+' van '+limit+' zakken</div><div class="plate"></div><div class="display">'+(checked?sum:'?')+' g</div></div><div id="feedback" aria-live="polite">'+(checked?(won?'Precies goed! '+chosen.map(i=>weights[i]).join(' + ')+' = '+target+' g.':Math.abs(target-sum)+' g '+(sum<target?'te weinig':'te veel')+'. Wissel een zak om.'):'')+'</div>'+
+ (!checked?'<button class="primary" '+(chosen.length===limit?'':'disabled')+' onclick="checked=true;board()">Weeg de bestelling</button>':!won?button('Probeer opnieuw','checked=false;board()'):'<p>Geef elk team met een juiste combinatie op het bordje punten.</p><div class="actions">'+['A','B'].map((team,i)=>button((awarded[i]?'✓ ':'+ '+points()+' · ')+'Team '+team,'award('+i+')',awarded[i]?'primary':'')).join('')+'</div><div class="actions">'+button(round===3?'Bekijk eindstand':'Volgende ronde →',round===3?'finish()':'round++;nextOrder()','primary')+'</div>')+'</div></div></section>');
+}
+function finish(){
+ show('<section class="game"><h1>'+(scores[0]===scores[1]?'Gelijkspel!':'Team '+(scores[0]>scores[1]?'A':'B')+' wint!')+'</h1><h2>Team A · '+scores[0]+' &nbsp; Team B · '+scores[1]+'</h2><p>Welke combinatie vond je het slimst? Leg uit hoe je die vond.</p><div class="actions">'+button('Nog een keer','play()','primary')+button('Afronden','home()')+'</div></section>');
+}
+function moveSlide(delta){
+ if(!document.querySelector('.stage')||guide.open)return;
+ if(step+delta>=0&&step+delta<slides.length){step+=delta;renderSlide()}
+}
+document.addEventListener('keydown',event=>{
+ if(event.key==='ArrowRight')moveSlide(1);
+ if(event.key==='ArrowLeft')moveSlide(-1);
+});
+home();
+</script></body></html>
